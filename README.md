@@ -443,22 +443,6 @@ Ten cases, judge-scored 0–10. Re-run with **`POST /api/benchmark`** for live n
 
 Representative aggregate: **~9.1** vs **~7.85** with routing accuracy tracked in the JSON report.
 
----
-
-## MUST Agent vs Kore.ai (summary)
-
-| | Kore.ai | MUST Agent |
-|--|---------|------------|
-| Time to first deploy | Often 12–18 months | Hours–days |
-| Cost floor | High enterprise $ | Infra + API usage |
-| Source | Closed | This repo |
-| Memory | Hosted | Local Chroma |
-| Scoring | Workflow config | Built-in 0–10k engine |
-| Critique loop | Varies | Default threshold + rewrites |
-| Audit | Tier-dependent | Default SQLite trail |
-
----
-
 ## License
 
 MIT.
