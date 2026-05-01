@@ -1,0 +1,16 @@
+.env
+data/chroma_db/
+data/audit.db
+data/must-debug.ndjson
+debug*.log
+__pycache__/
+*.pyc
+.DS_Store
+node_modules/
+.venv/
+venv/
+*.egg-info/
+dist/
+.pytest_cache/
+.idea/
+.vscode/

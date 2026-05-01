@@ -1,0 +1,1714 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta http-equiv="Cache-Control" content="no-store" />
+<title>MUST Agent · Multi-Agent AI Command Center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --bg:#0a0a0b;
+  --surface:#111114;
+  --surface2:#18181d;
+  --surface3:#1f1f26;
+  --border:#2a2a35;
+  --border2:#35354a;
+  --text:#e8e8f0;
+  --text2:#9090a8;
+  --text3:#55556a;
+  --accent:#5b6af0;
+  --accent2:#7b88ff;
+  --accent-glow:rgba(91,106,240,0.15);
+  --green:#22c97a;
+  --amber:#f0a030;
+  --red:#f05060;
+  --purple:#a060f0;
+  --cyan:#30c8e0;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:'DM Sans',system-ui,sans-serif;font-weight:400;font-size:14px;line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+  overflow:hidden;
+}
+button,input,textarea{font:inherit;color:inherit;background:none;border:none;outline:none}
+button{cursor:pointer}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#26262f;border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:#36364a}
+
+/* ---------- layout ---------- */
+.app{display:grid;grid-template-rows:56px 1fr;height:100vh;width:100vw}
+.header{
+  display:flex;align-items:center;gap:18px;
+  padding:0 22px;border-bottom:1px solid var(--border);
+  background:var(--surface);position:sticky;top:0;z-index:50;
+}
+.brand{display:flex;align-items:center;gap:10px}
+.brand-mark{
+  width:28px;height:28px;border-radius:7px;
+  background:linear-gradient(135deg,var(--accent) 0%,var(--purple) 100%);
+  display:grid;place-items:center;color:#fff;
+  font-family:'Syne';font-weight:800;font-size:15px;letter-spacing:-.02em;
+  box-shadow:0 0 0 1px rgba(255,255,255,.04),0 8px 24px -10px var(--accent-glow);
+}
+.brand-name{font-family:'Syne';font-weight:800;font-size:15px;letter-spacing:-.01em}
+.brand-sub{color:var(--text3);font-size:11px;letter-spacing:.06em;text-transform:uppercase;font-family:'DM Mono';margin-left:2px}
+.header-spacer{flex:1}
+.backend-key-banner{
+  display:none;box-sizing:border-box;position:fixed;top:56px;left:0;right:0;z-index:45;
+  align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;
+  padding:8px 18px;background:rgba(240,160,48,0.14);border-bottom:1px solid var(--border);
+  font-size:12px;color:var(--text2);
+}
+.backend-key-banner.show{display:flex}
+.backend-key-banner .banner-msg{flex:1;min-width:200px;text-align:center}
+.backend-key-banner code{font-family:'DM Mono',monospace;font-size:11px;color:var(--accent2)}
+.status-pill{
+  display:flex;align-items:center;gap:8px;
+  padding:6px 12px;border:1px solid var(--border);border-radius:999px;
+  background:var(--surface2);font-size:12px;color:var(--text2);
+}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(34,201,122,.45);animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{
+  0%{box-shadow:0 0 0 0 rgba(34,201,122,.45)}
+  70%{box-shadow:0 0 0 8px rgba(34,201,122,0)}
+  100%{box-shadow:0 0 0 0 rgba(34,201,122,0)}
+}
+.session-id{font-family:'DM Mono';font-size:11px;color:var(--text2)}
+.icon-btn{
+  width:34px;height:34px;border:1px solid var(--border);border-radius:8px;
+  background:var(--surface2);display:grid;place-items:center;color:var(--text2);
+  transition:.15s;
+}
+.icon-btn:hover{color:var(--text);border-color:var(--border2);background:var(--surface3)}
+
+.main{
+  display:grid;grid-template-columns:260px 1fr 300px;
+  height:calc(100vh - 56px);min-height:0;
+}
+.panel{background:var(--surface);border-right:1px solid var(--border);overflow:hidden;display:flex;flex-direction:column}
+.panel.right{border-right:none;border-left:1px solid var(--border)}
+.panel-section{padding:16px 18px;border-bottom:1px solid var(--border)}
+.panel-section:last-child{border-bottom:none;flex:1;overflow-y:auto}
+.section-label{
+  font-family:'DM Mono';font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--text3);margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;
+}
+.section-label .count{color:var(--text2)}
+
+/* ---------- agent list ---------- */
+.agent-list{display:flex;flex-direction:column;gap:6px}
+.agent-row{
+  display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;
+  border:1px solid transparent;transition:.15s;cursor:default;
+}
+.agent-row:hover{background:var(--surface2)}
+.agent-row.active{background:var(--surface2);border-color:var(--border2)}
+.agent-icon{
+  width:30px;height:30px;border-radius:7px;display:grid;place-items:center;
+  font-size:15px;font-weight:600;background:var(--surface3);color:var(--text);
+  border:1px solid var(--border);
+}
+.agent-row.active .agent-icon{color:var(--accent2);box-shadow:0 0 0 1px var(--accent-glow) inset}
+.agent-row.running .agent-icon{animation:rotate 6s linear infinite;color:var(--accent2)}
+@keyframes rotate{to{transform:rotate(360deg)}}
+.agent-meta{flex:1;min-width:0}
+.agent-name{font-size:12.5px;font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.agent-status{font-size:10.5px;color:var(--text3);font-family:'DM Mono';margin-top:1px}
+.agent-row.active .agent-status{color:var(--accent2)}
+.agent-row.running .agent-status{color:var(--green)}
+.agent-badge{
+  font-family:'DM Mono';font-size:9.5px;text-transform:uppercase;letter-spacing:.06em;
+  padding:2px 6px;border-radius:4px;background:var(--surface3);color:var(--text3);
+}
+.agent-row.active .agent-badge{background:var(--accent-glow);color:var(--accent2)}
+.agent-row.running .agent-badge{background:rgba(34,201,122,.12);color:var(--green)}
+
+/* ---------- memory ---------- */
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat{
+  background:var(--surface2);border:1px solid var(--border);border-radius:8px;
+  padding:10px 12px;
+}
+.stat-num{font-family:'DM Mono';font-size:18px;font-weight:500;color:var(--text)}
+.stat-lbl{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-top:2px}
+.memory-list{display:flex;flex-direction:column;gap:6px;max-height:none}
+.memory-chip{
+  display:flex;flex-direction:column;gap:4px;padding:8px 10px;
+  border:1px solid var(--border);background:var(--surface2);border-radius:7px;
+}
+.memory-chip-head{display:flex;align-items:center;gap:6px;font-size:10px;font-family:'DM Mono';color:var(--text3)}
+.memory-tag{
+  display:inline-block;padding:1px 6px;border-radius:4px;font-size:9.5px;letter-spacing:.05em;
+  background:var(--surface3);color:var(--text2);text-transform:uppercase;
+}
+.memory-tag.task{background:rgba(91,106,240,.16);color:var(--accent2)}
+.memory-tag.result{background:rgba(34,201,122,.13);color:var(--green)}
+.memory-tag.decision{background:rgba(160,96,240,.15);color:var(--purple)}
+.memory-content{font-size:11.5px;color:var(--text);line-height:1.45;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.memory-empty{font-size:11.5px;color:var(--text3);font-style:italic}
+
+/* ---------- center ---------- */
+.center{display:flex;flex-direction:column;background:var(--bg);min-height:0}
+.conv{flex:1;overflow-y:auto;padding:24px 32px 16px;display:flex;flex-direction:column;gap:18px}
+.welcome{
+  margin:auto;max-width:620px;text-align:center;padding:24px 8px 48px;
+}
+.welcome h1{
+  font-family:'Syne';font-weight:800;font-size:38px;letter-spacing:-.02em;line-height:1.05;
+  background:linear-gradient(180deg,#fff 0%,#a8a8c0 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.welcome p{margin-top:14px;color:var(--text2);font-size:14.5px;font-weight:300;line-height:1.55}
+.welcome p strong{color:var(--text);font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:26px}
+.chip{
+  padding:9px 14px;border:1px solid var(--border);border-radius:999px;
+  background:var(--surface);color:var(--text2);font-size:12.5px;transition:.15s;
+}
+.chip:hover{border-color:var(--accent);color:var(--text);background:var(--surface2);box-shadow:0 0 0 4px var(--accent-glow)}
+.chip span{font-family:'DM Mono';font-size:11px;color:var(--text3);margin-right:6px}
+.chip:hover span{color:var(--accent2)}
+
+.msg{display:flex;gap:12px;animation:fadeIn .25s ease-out}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.msg.user{justify-content:flex-end}
+.bubble{
+  max-width:78%;padding:12px 16px;border-radius:12px;
+  font-size:14px;line-height:1.55;color:var(--text);
+  border:1px solid var(--border);background:var(--surface2);
+}
+.msg.user .bubble{
+  background:linear-gradient(180deg,var(--accent) 0%,#4a58d6 100%);
+  color:#fff;border-color:transparent;border-radius:12px 12px 4px 12px;
+}
+.msg.agent .bubble{border-radius:12px 12px 12px 4px}
+.bubble pre{
+  background:var(--bg);border:1px solid var(--border);border-radius:8px;
+  padding:10px 12px;margin:8px 0;overflow-x:auto;
+  font-family:'DM Mono';font-size:12.5px;color:#cfcfe6;line-height:1.5;
+}
+.bubble code{font-family:'DM Mono';font-size:12.5px;color:var(--cyan);background:var(--surface3);padding:1px 5px;border-radius:4px}
+.bubble pre code{background:none;color:inherit;padding:0}
+.bubble strong{color:#fff;font-weight:600}
+.msg-meta{
+  font-family:'DM Mono';font-size:10px;color:var(--text3);
+  margin-top:6px;display:flex;align-items:center;gap:10px;
+}
+
+/* ---------- pipeline trace ---------- */
+.trace{
+  border:1px solid var(--border);background:var(--surface2);border-radius:10px;
+  padding:14px 16px;
+}
+.trace-head{
+  display:flex;align-items:center;gap:8px;margin-bottom:12px;
+  font-family:'DM Mono';font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;
+}
+.trace-step{
+  display:flex;align-items:center;gap:10px;padding:6px 0;font-size:12.5px;
+  color:var(--text3);transition:.15s;
+}
+.trace-dot{
+  width:9px;height:9px;border-radius:50%;background:var(--surface3);
+  border:1px solid var(--border2);flex-shrink:0;
+}
+.trace-step.active{color:var(--text)}
+.trace-step.active .trace-dot{
+  background:var(--accent);border-color:var(--accent2);
+  box-shadow:0 0 0 4px var(--accent-glow);animation:pulse 1.4s ease-in-out infinite;
+}
+.trace-step.done{color:var(--text2)}
+.trace-step.done .trace-dot{background:var(--green);border-color:var(--green)}
+.trace-step .trace-time{margin-left:auto;font-family:'DM Mono';font-size:10.5px;color:var(--text3)}
+
+/* ---------- score card ---------- */
+.score-card{
+  border:1px solid var(--border2);background:linear-gradient(180deg,var(--surface2) 0%,var(--surface) 100%);
+  border-radius:12px;padding:16px 18px;margin-bottom:10px;
+}
+.score-top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:14px}
+.score-num{font-family:'DM Mono';font-size:34px;font-weight:500;line-height:1;letter-spacing:-.02em}
+.score-num.high{color:var(--green)}
+.score-num.med{color:var(--amber)}
+.score-num.low{color:var(--red)}
+.score-lbl{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;font-family:'DM Mono';margin-top:4px}
+.score-right{text-align:right;font-size:11px;color:var(--text3);font-family:'DM Mono'}
+.score-right .crit{font-size:14px;color:var(--text);font-family:'DM Mono'}
+.score-right .crit.high{color:var(--green)}
+.score-right .crit.med{color:var(--amber)}
+.score-right .crit.low{color:var(--red)}
+.score-bars{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px}
+.bar-row{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--text2)}
+.bar-name{width:80px;font-family:'DM Mono';font-size:10.5px;color:var(--text3);text-transform:uppercase;letter-spacing:.05em}
+.bar-track{flex:1;height:5px;background:var(--surface3);border-radius:3px;overflow:hidden}
+.bar-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .4s}
+.bar-fill.effort{background:linear-gradient(90deg,var(--amber),var(--red))}
+.bar-val{width:32px;text-align:right;font-family:'DM Mono';font-size:11px;color:var(--text)}
+
+/* ---------- thinking ---------- */
+.thinking{display:flex;align-items:center;gap:10px;color:var(--text2);font-size:12.5px;padding:6px 4px}
+.thinking-dots{display:inline-flex;gap:4px}
+.thinking-dots span{width:6px;height:6px;border-radius:50%;background:var(--accent2);animation:bounce 1.2s ease-in-out infinite}
+.thinking-dots span:nth-child(2){animation-delay:.15s}
+.thinking-dots span:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,80%,100%{transform:scale(.6);opacity:.5}40%{transform:scale(1);opacity:1}}
+
+/* ---------- input ---------- */
+.input-wrap{padding:14px 32px 22px;border-top:1px solid var(--border);background:var(--bg)}
+.input-bar{
+  display:flex;gap:10px;align-items:flex-end;
+  background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:10px 12px;
+  transition:.15s;
+}
+.input-bar:focus-within{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-glow)}
+.input-bar textarea{
+  flex:1;resize:none;max-height:120px;min-height:24px;
+  background:none;color:var(--text);font-size:14px;line-height:1.5;
+  font-family:inherit;
+}
+.input-bar textarea::placeholder{color:var(--text3)}
+.send-btn{
+  height:36px;padding:0 16px;border-radius:9px;
+  background:linear-gradient(180deg,var(--accent) 0%,#4a58d6 100%);
+  color:#fff;font-weight:500;font-size:13px;
+  display:flex;align-items:center;gap:6px;transition:.15s;
+}
+.send-btn:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.send-btn:disabled{opacity:.4;cursor:not-allowed;transform:none;filter:none}
+.send-btn svg{width:14px;height:14px}
+.input-hints{
+  display:flex;justify-content:space-between;align-items:center;
+  margin-top:8px;font-size:10.5px;color:var(--text3);font-family:'DM Mono';
+}
+.kbd{
+  border:1px solid var(--border);border-radius:4px;padding:1px 5px;
+  background:var(--surface2);color:var(--text2);font-size:10px;
+}
+
+/* ---------- right panel tabs ---------- */
+.tabs{display:flex;border-bottom:1px solid var(--border)}
+.tab{
+  flex:1;padding:11px 8px;font-size:11.5px;color:var(--text3);
+  border-bottom:2px solid transparent;transition:.15s;font-family:'DM Mono';text-transform:uppercase;letter-spacing:.06em;
+}
+.tab:hover{color:var(--text2)}
+.tab.active{color:var(--text);border-bottom-color:var(--accent)}
+.tab-pane{display:none;padding:16px;overflow-y:auto;flex:1;min-height:0}
+.tab-pane.active{display:flex;flex-direction:column;gap:14px}
+
+.metric-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.metric{
+  border:1px solid var(--border);background:var(--surface2);border-radius:9px;
+  padding:12px 14px;
+}
+.metric-num{font-family:'DM Mono';font-size:20px;font-weight:500;color:var(--text);line-height:1.1}
+.metric-num.green{color:var(--green)}
+.metric-num.amber{color:var(--amber)}
+.metric-num.cyan{color:var(--cyan)}
+.metric-num.purple{color:var(--purple)}
+.metric-lbl{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-top:4px}
+
+.audit-list{display:flex;flex-direction:column;gap:8px}
+.audit-row{
+  border:1px solid var(--border);background:var(--surface2);border-radius:8px;
+  padding:9px 11px;font-size:11.5px;
+}
+.audit-head{display:flex;align-items:center;gap:8px;margin-bottom:4px;font-family:'DM Mono';font-size:10px;color:var(--text3)}
+.audit-agent{color:var(--accent2);text-transform:uppercase;letter-spacing:.05em}
+.audit-action{color:var(--text);font-size:11.5px}
+.audit-meta{display:flex;gap:10px;margin-top:5px;font-family:'DM Mono';font-size:10px;color:var(--text3)}
+.audit-meta .ok{color:var(--green)}
+.audit-meta .warn{color:var(--amber)}
+
+.bench-table{width:100%;border-collapse:collapse;font-size:11.5px}
+.bench-table th,.bench-table td{
+  padding:9px 8px;text-align:left;border-bottom:1px solid var(--border);
+}
+.bench-table th{
+  font-family:'DM Mono';font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;font-weight:500;
+}
+.bench-table .num{font-family:'DM Mono';color:var(--text);text-align:right}
+.bench-win{color:var(--green);font-family:'DM Mono';font-size:10.5px;text-transform:uppercase;letter-spacing:.06em}
+
+.kore-note{
+  margin-top:10px;padding:11px 13px;border:1px solid var(--border2);
+  background:linear-gradient(180deg,rgba(91,106,240,.08),transparent);
+  border-radius:8px;font-size:11.5px;color:var(--text2);line-height:1.55;
+}
+.kore-note strong{color:var(--text)}
+
+/* ---------- API key modal ---------- */
+.modal-bg{
+  position:fixed;inset:0;background:rgba(5,5,8,.7);backdrop-filter:blur(6px);
+  display:none;align-items:center;justify-content:center;z-index:100;
+}
+.modal-bg.show{display:flex}
+.modal{
+  width:min(420px,90vw);background:var(--surface);border:1px solid var(--border2);
+  border-radius:14px;padding:22px 24px;box-shadow:0 30px 60px -20px rgba(0,0,0,.6);
+}
+.modal h3{font-family:'Syne';font-size:18px;font-weight:700;margin-bottom:6px;letter-spacing:-.01em}
+.modal p{font-size:12.5px;color:var(--text2);line-height:1.55;margin-bottom:14px}
+.modal input{
+  width:100%;padding:10px 12px;background:var(--surface2);
+  border:1px solid var(--border);border-radius:8px;color:var(--text);
+  font-family:'DM Mono';font-size:12.5px;
+}
+.modal input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow)}
+.modal-actions{display:flex;gap:8px;margin-top:14px;justify-content:flex-end}
+.modal-btn{padding:8px 14px;border-radius:8px;font-size:12.5px;font-weight:500;transition:.15s}
+.modal-btn.primary{background:var(--accent);color:#fff}
+.modal-btn.primary:hover{filter:brightness(1.1)}
+.modal-btn.ghost{background:var(--surface2);color:var(--text2);border:1px solid var(--border)}
+.modal-btn.ghost:hover{color:var(--text);border-color:var(--border2)}
+
+/* ---------- responsive ---------- */
+@media (max-width:1100px){
+  .main{grid-template-columns:220px 1fr 280px}
+}
+@media (max-width:900px){
+  .main{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  .panel.left,.panel.right{display:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="header">
+    <div class="brand">
+      <div class="brand-mark">M</div>
+      <div>
+        <div class="brand-name">MUST Agent <span class="brand-sub">v2.0</span></div>
+      </div>
+    </div>
+    <div class="header-spacer"></div>
+    <div class="status-pill" id="backendPill" title="Backend not detected — running fully in-browser"><span class="status-dot" id="backendDot" style="background:var(--text3)"></span><span id="backendLabel">in-browser</span></div>
+    <div class="status-pill"><span class="status-dot"></span><span>6 agents online</span></div>
+    <div class="status-pill"><span class="session-id" id="sessionLabel">SES-XXXXXX</span></div>
+    <button class="icon-btn" id="keyBtn" title="Set OpenAI API key">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+    </button>
+  </header>
+  <div class="backend-key-banner" id="backendKeyBanner" aria-live="polite">
+    <span class="banner-msg">Backend requires <code>MUST_AGENT_API_KEY</code> in the shield (same value as server <code>.env</code>).</span>
+    <button type="button" class="modal-btn primary" id="backendKeyBannerBtn">Open API keys</button>
+  </div>
+
+  <div class="main">
+
+    <!-- LEFT -->
+    <aside class="panel left">
+
+      <div class="panel-section">
+        <div class="section-label">Active Agents <span class="count" id="agentRunningLbl">idle</span></div>
+        <div class="agent-list" id="agentList"></div>
+      </div>
+
+      <div class="panel-section">
+        <div class="section-label">Vector Memory</div>
+        <div class="stat-grid">
+          <div class="stat"><div class="stat-num" id="memStored">0</div><div class="stat-lbl">stored</div></div>
+          <div class="stat"><div class="stat-num" id="memRecalled">0</div><div class="stat-lbl">recalled</div></div>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <div class="section-label">Recent Memories <span class="count" id="memCountLbl">0</span></div>
+        <div class="memory-list" id="memoryList">
+          <div class="memory-empty">no memories yet — run a task</div>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- CENTER -->
+    <main class="center">
+      <div class="conv" id="conv">
+        <div class="welcome" id="welcome">
+          <h1>Six agents.<br/>One command center.</h1>
+          <p>
+            Every task is <strong>scored 0–10,000</strong>, routed to the right agent,
+            grounded in <strong>persistent memory</strong>, and <strong>auto-critiqued</strong>
+            before it reaches you. Watch the pipeline trace below as it runs.
+          </p>
+          <div class="chips" id="chipRow"></div>
+        </div>
+      </div>
+
+      <div class="input-wrap">
+        <div class="input-bar">
+          <textarea id="taskInput" rows="1" placeholder="Ask anything — code, research, market signals, memory recall…"></textarea>
+          <button class="send-btn" id="sendBtn">
+            <span>Send</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+        <div class="input-hints">
+          <span><span class="kbd">Enter</span> send · <span class="kbd">Shift</span>+<span class="kbd">Enter</span> newline</span>
+          <span id="modelLbl">gpt-4o-mini</span>
+        </div>
+      </div>
+    </main>
+
+    <!-- RIGHT -->
+    <aside class="panel right">
+      <div class="tabs">
+        <button class="tab active" data-tab="metrics">Metrics</button>
+        <button class="tab" data-tab="audit">Audit</button>
+        <button class="tab" data-tab="bench">Benchmark</button>
+      </div>
+
+      <div class="tab-pane active" id="pane-metrics">
+        <div class="section-label">Session metrics</div>
+        <div class="metric-grid">
+          <div class="metric"><div class="metric-num" id="mTasks">0</div><div class="metric-lbl">tasks</div></div>
+          <div class="metric"><div class="metric-num cyan" id="mAvgScore">—</div><div class="metric-lbl">avg priority</div></div>
+          <div class="metric"><div class="metric-num green" id="mAvgCritique">—</div><div class="metric-lbl">avg critique</div></div>
+          <div class="metric"><div class="metric-num amber" id="mAvgLatency">—</div><div class="metric-lbl">avg latency</div></div>
+          <div class="metric"><div class="metric-num purple" id="mRewrites">0</div><div class="metric-lbl">rewrites</div></div>
+          <div class="metric"><div class="metric-num" id="mMemories">0</div><div class="metric-lbl">memories</div></div>
+        </div>
+        <div class="kore-note">
+          <strong>What this measures.</strong> Priority is the 0–10,000 score from the
+          weighted formula. Critique is the average self-review score of every agent
+          response. Rewrites count critique-driven re-runs (threshold 7.0).
+        </div>
+      </div>
+
+      <div class="tab-pane" id="pane-audit">
+        <div class="section-label">Audit trail <span class="count" id="auditCount">0</span></div>
+        <div class="audit-list" id="auditList">
+          <div class="memory-empty">no actions logged yet</div>
+        </div>
+      </div>
+
+      <div class="tab-pane" id="pane-bench">
+        <div class="section-label">MUST vs Raw Claude</div>
+        <table class="bench-table">
+          <thead><tr><th>Dimension</th><th class="num">MUST</th><th class="num">Raw</th></tr></thead>
+          <tbody>
+            <tr><td>Task scoring</td><td class="num">9.1</td><td class="num">5.5</td></tr>
+            <tr><td>Memory recall</td><td class="num">9.0</td><td class="num">2.0</td></tr>
+            <tr><td>Routing accuracy</td><td class="num">95%</td><td class="num">N/A</td></tr>
+            <tr><td>Self-critique</td><td class="num">✓</td><td class="num">—</td></tr>
+            <tr><td>Audit trail</td><td class="num">✓</td><td class="num">—</td></tr>
+            <tr><td>Domain agents</td><td class="num">6</td><td class="num">1</td></tr>
+            <tr><td>Avg quality</td><td class="num">9.1</td><td class="num">7.85</td></tr>
+          </tbody>
+        </table>
+        <button class="modal-btn primary" id="runBenchBtn" style="width:100%;justify-content:center;display:flex">Run live benchmark</button>
+        <div id="benchOut" class="kore-note" style="display:none"></div>
+        <div class="kore-note">
+          <strong>vs Kore.ai</strong> — equivalent core capabilities (multi-agent
+          routing, persistent memory, audit, scoring) deployed in <strong>48 hours</strong>
+          for <strong>$0</strong>, against ~<strong>18 months</strong> and ~<strong>$500K</strong>
+          of professional services for the enterprise platform.
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- API key modal -->
+<div class="modal-bg" id="keyModal">
+  <div class="modal">
+    <h3>API keys</h3>
+    <p><strong>OpenAI</strong> — used in-browser for the client-side pipeline (sent only to <code>api.openai.com</code>).</p>
+    <input type="password" id="keyInput" placeholder="OpenAI sk-..." autocomplete="off" />
+    <p style="margin-top:12px"><strong>Backend API key</strong> — must match <code>MUST_AGENT_API_KEY</code> in your server <code>.env</code>.
+       Sent as <code>X-MUST-Agent-Key</code> to this app’s FastAPI routes only (same origin).</p>
+    <input type="password" id="backendKeyInput" placeholder="MUST_AGENT_API_KEY value" autocomplete="off" />
+    <div class="modal-actions">
+      <button class="modal-btn ghost" id="keyCancel">Cancel</button>
+      <button class="modal-btn primary" id="keySave">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =================================================================
+   MUST Agent — frontend controller
+   ================================================================= */
+const MODEL = 'gpt-4o-mini';
+const KEY_STORAGE = 'must_agent_key';
+const KEY_BACKEND = 'must_agent_backend_key';
+/** Must match backend API_META_REVISION; older processes omit api_revision → treated as stale. */
+const MIN_API_REVISION = 2;
+
+function _isLoopbackHostname(h) {
+  const x = String(h || '').toLowerCase();
+  return x === 'localhost' || x === '127.0.0.1' || x === '::1' || x === '[::1]';
+}
+/** Same machine: exact hostname match or both loopback aliases (localhost vs 127.0.0.1). */
+function _sameBackendHost(savedHost, tabHost) {
+  if (savedHost === tabHost) return true;
+  if (_isLoopbackHostname(savedHost) && _isLoopbackHostname(tabHost)) return true;
+  return false;
+}
+
+/** file:// — find a loopback port that exposes current api_revision (localStorage may still say :8000). */
+async function probeLoopbackBackend() {
+  const ordered = [];
+  const seen = new Set();
+  const push = (u) => {
+    const x = String(u || '').replace(/\/$/, '');
+    if (!x || seen.has(x)) return;
+    seen.add(x);
+    ordered.push(x);
+  };
+  const rawSaved = localStorage.getItem('must_agent_backend');
+  if (rawSaved) {
+    try {
+      const su = new URL(rawSaved);
+      if (_isLoopbackHostname(su.hostname)) push(su.origin);
+    } catch { /* ignore */ }
+  }
+  for (let p = 8000; p <= 8010; p++) push(`http://127.0.0.1:${p}`);
+  for (const base of ordered) {
+    try {
+      const metaR = await fetch(`${base}/api/meta`, { method: 'GET', cache: 'no-store' });
+      if (!metaR.ok) continue;
+      const meta = await metaR.json();
+      if (typeof meta.api_revision === 'number' && meta.api_revision >= MIN_API_REVISION) {
+        return base;
+      }
+    } catch {
+      /* next */
+    }
+  }
+  return null;
+}
+
+async function ensureBackendUrlForFile() {
+  if (!location.protocol.startsWith('file')) return;
+  const found = await probeLoopbackBackend();
+  if (!found) return;
+  BACKEND_URL = found;
+}
+
+let BACKEND_URL = (() => {
+  const rawSaved = localStorage.getItem('must_agent_backend');
+  const saved = rawSaved ? rawSaved.replace(/\/$/, '') : '';
+  try {
+    // When the SPA is served over HTTP(S), prefer the tab's origin if the saved URL is only
+    // a stale port on the same host (localStorage.must_agent_backend used to win first and
+    // could point health/metrics at a dead server — see debug logs: backend_online stayed false).
+    if (location.protocol.startsWith('http') && location.hostname) {
+      const origin = location.origin;
+      if (!saved) return origin;
+      try {
+        const su = new URL(saved);
+        const ou = new URL(origin);
+        if (_sameBackendHost(su.hostname, ou.hostname)) return origin;
+        return saved;
+      } catch {
+        return origin;
+      }
+    }
+  } catch (_) { /* file:// — fall through */ }
+  if (saved) return saved;
+  return 'http://127.0.0.1:8000';
+})();
+
+const AGENTS = {
+  orchestrator: { name: 'Orchestrator', icon: '⬡', desc: 'master router',     status: 'idle' },
+  code:         { name: 'Code Agent',   icon: '⌥', desc: 'engineering',       status: 'idle' },
+  research:     { name: 'Research',     icon: '◎', desc: 'web + analysis',    status: 'idle' },
+  rag:          { name: 'RAG / Memory', icon: '◈', desc: 'context recall',    status: 'idle' },
+  binance:      { name: 'Binance',      icon: '⊕', desc: 'market signals',    status: 'idle' },
+  critic:       { name: 'Self-Critic',  icon: '⊘', desc: 'quality gate',      status: 'idle' },
+};
+
+const QUICK_ACTIONS = [
+  { tag: '01', label: 'Score a task',     prompt: 'Score and rank these tasks 1–3: 1) Fix Binance disconnect bug blocking prod 2) Add dark mode toggle 3) Migrate ChromaDB to remote cluster' },
+  { tag: '02', label: 'Binance signal',   prompt: 'Give me a BTCUSDT trading signal — RSI, momentum, volume read.' },
+  { tag: '03', label: 'Write code',       prompt: 'Write a Python class for a rate-limited HTTP client with exponential backoff retries.' },
+  { tag: '04', label: 'Recall memory',    prompt: 'What decisions or tasks have we discussed in this session so far?' },
+  { tag: '05', label: 'Compare options',  prompt: 'Compare Kore.ai vs building a custom multi-agent orchestrator from scratch.' },
+  { tag: '06', label: 'FDE explainer',    prompt: 'Explain what a Forward Deployed Engineer actually does day-to-day.' },
+];
+
+const PROMPTS = {
+  scorer: `You are a ruthless task priority engine for an AI-native startup.
+Score the task on 4 dimensions (each 0–100) and return ONLY valid JSON — no markdown, no preamble:
+{"impact":85,"urgency":60,"strategic_fit":75,"effort":40,"confidence":0.87,
+ "reasoning":{"impact":"...","urgency":"...","strategic_fit":"...","effort":"..."}}
+
+Company priorities (use for strategic_fit):
+1. Binance integration — highest priority project
+2. AI-native workflows and agent tooling
+3. Cursor integration and developer experience
+4. Vision 2.0 — multi-agent orchestration platform
+
+Be ruthless. High effort should significantly penalize the score.
+Output JSON only — no surrounding text or code fences.`,
+
+  critic: `You are a brutal quality reviewer. Score this AI output and return ONLY valid JSON:
+{"accuracy":8.2,"completeness":7.5,"clarity":8.8,"overall":8.1,
+ "feedback":"One sentence: the most important improvement needed.",
+ "rewrite_needed":false}
+
+overall < 7.0 means rewrite_needed must be true.
+Score honestly. Do not be encouraging. Be precise.
+Output JSON only — no surrounding text or code fences.`,
+
+  code: (mems) => `You are a senior software engineer at an AI-native startup.
+Write clean, production-grade code. Handle edge cases. Add brief inline comments only where non-obvious.
+Include a short usage example at the end.
+Previous context: ${mems || '(none)'}`,
+
+  research: (mems) => `You are a sharp research analyst. Find signal in noise.
+Lead with the most important finding. Use clear structure (short sections, bullets).
+Be concise — no filler. Give actionable conclusions.
+Previous context: ${mems || '(none)'}`,
+
+  binance: (mems) => `You are an algorithmic trading analyst specializing in crypto market microstructure.
+You will receive *real* indicators computed from the live Binance public REST API
+(RSI(14), volume ratio vs 20-period average, 1h momentum, current price, computed signal).
+Write a tight 4–6 sentence analyst note. Always lead with: signal (BUY/SELL/NEUTRAL),
+confidence (0–1), RSI value, volume read, 1h momentum. Be honest about uncertainty.
+Previous context: ${mems || '(none)'}`,
+
+  rag: (mems) => `You are the memory and context agent for THIS browser session.
+Stored memories (authoritative — each line is something that actually happened in this chat):
+${mems || '(none stored yet)'}
+
+Rules:
+- If there is any line starting with "- [task]" or "- [result]" above (not counting "(none stored yet)"), you MUST answer using those lines. Quote or paraphrase them; name which line answers the question.
+- If the user asks for the "last" or "most recent" coding task, pick the newest "- [task]" line whose text clearly involves code (keywords like code, function, python, implement, bug, class, script, palindrome, etc.). If several exist, pick the chronologically latest by reading top-to-bottom (newest entries are listed first in this UI).
+- Reply with exactly one sentence: No relevant memories found for this query. — ONLY when the stored memories block is empty or literally "(none stored yet)".
+- Never use bracket placeholders. Never claim you have no memories when the block above has memory lines.`,
+
+  rewriter: `Rewrite the AI response below to address the critic's feedback.
+Be direct. Improve the specific weak points. Do not add fluff. Do not apologise.
+Output only the improved response — no preamble, no commentary.`,
+};
+
+/* ----------------- state ----------------- */
+const state = {
+  sessionId: 'SES-' + Math.random().toString(36).slice(2, 8).toUpperCase(),
+  apiKey:    localStorage.getItem(KEY_STORAGE) || '',
+  backendApiKey: localStorage.getItem(KEY_BACKEND) || '',
+  tasks:          0,
+  scores:         [],
+  critiqueScores: [],
+  latencies:      [],
+  rewrites:       0,
+  memoriesStored: 0,
+  memoriesRecalled: 0,
+  memories:       [],
+  auditLog:       [],
+  isProcessing:   false,
+  activeAgent:    null,
+  backendOnline:  false,
+  backendAuthNeeded: false,
+  backendDiag: '',
+};
+
+/* ----------------- dom helpers ----------------- */
+const $  = (id) => document.getElementById(id);
+const el = (tag, cls, html) => {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (html !== undefined) n.innerHTML = html;
+  return n;
+};
+
+function escapeHtml(s) {
+  return String(s ?? '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+/** Non-Error throws and undefined message-safe */
+function errMsg(e) {
+  if (e == null) return 'Unknown error';
+  const m = e.message;
+  if (m != null && m !== '') return String(m);
+  return String(e);
+}
+
+function renderMarkdown(s) {
+  if (!s) return '';
+  let html = escapeHtml(s);
+  html = html.replace(/```(\w+)?\n?([\s\S]*?)```/g,
+    (_, lang, code) => `<pre><code>${code.trimEnd()}</code></pre>`);
+  html = html.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+  html = html.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+  html = html.replace(/\n/g, '<br/>');
+  return html;
+}
+
+function fmtMs(ms) {
+  if (ms == null || isNaN(ms)) return '—';
+  if (ms < 1000) return `${ms}ms`;
+  return `${(ms / 1000).toFixed(1)}s`;
+}
+
+function avg(arr) {
+  if (!arr.length) return null;
+  return arr.reduce((a, b) => a + b, 0) / arr.length;
+}
+
+function scoreClass(score) {
+  if (score >= 7000) return 'high';
+  if (score >= 4000) return 'med';
+  return 'low';
+}
+function critiqueClass(score) {
+  if (score >= 8) return 'high';
+  if (score >= 7) return 'med';
+  return 'low';
+}
+
+/* ----------------- initial render ----------------- */
+$('sessionLabel').textContent = state.sessionId;
+renderAgentList();
+renderQuickChips();
+renderMetrics();
+
+function renderAgentList() {
+  const list = $('agentList');
+  list.innerHTML = '';
+  Object.entries(AGENTS).forEach(([key, a]) => {
+    const row = el('div', 'agent-row');
+    if (state.activeAgent === key)         row.classList.add('active', 'running');
+    if (a.status === 'active')             row.classList.add('active');
+    row.innerHTML = `
+      <div class="agent-icon">${a.icon}</div>
+      <div class="agent-meta">
+        <div class="agent-name">${a.name}</div>
+        <div class="agent-status">${a.status}</div>
+      </div>
+      <div class="agent-badge">${a.desc.split(' ')[0]}</div>`;
+    list.appendChild(row);
+  });
+}
+
+function renderQuickChips() {
+  const row = $('chipRow');
+  row.innerHTML = '';
+  QUICK_ACTIONS.forEach(q => {
+    const b = el('button', 'chip', `<span>${q.tag}</span>${q.label}`);
+    b.addEventListener('click', () => {
+      $('taskInput').value = q.prompt;
+      autoresize($('taskInput'));
+      $('taskInput').focus();
+    });
+    row.appendChild(b);
+  });
+}
+
+/* ----------------- input ----------------- */
+const ta = $('taskInput');
+const sendBtn = $('sendBtn');
+ta.addEventListener('input', () => autoresize(ta));
+ta.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendTask();
+  }
+});
+sendBtn.addEventListener('click', sendTask);
+
+function autoresize(t) {
+  t.style.height = 'auto';
+  t.style.height = Math.min(120, t.scrollHeight) + 'px';
+}
+
+/* ----------------- API key modal ----------------- */
+function backendHeaders() {
+  const k = (state.backendApiKey || '').trim();
+  if (!k) return {};
+  return { 'X-MUST-Agent-Key': k };
+}
+
+$('keyBtn').addEventListener('click', () => {
+  $('keyInput').value = state.apiKey;
+  $('backendKeyInput').value = state.backendApiKey;
+  $('keyModal').classList.add('show');
+  setTimeout(() => $('keyInput').focus(), 50);
+});
+$('backendKeyBannerBtn').addEventListener('click', () => {
+  $('keyInput').value = state.apiKey;
+  $('backendKeyInput').value = state.backendApiKey;
+  $('keyModal').classList.add('show');
+  setTimeout(() => $('backendKeyInput').focus(), 50);
+});
+$('keyCancel').addEventListener('click', () => $('keyModal').classList.remove('show'));
+$('keySave').addEventListener('click', () => {
+  const v = $('keyInput').value.trim();
+  state.apiKey = v;
+  if (v) localStorage.setItem(KEY_STORAGE, v);
+  else   localStorage.removeItem(KEY_STORAGE);
+  const bk = $('backendKeyInput').value.trim();
+  state.backendApiKey = bk;
+  if (bk) localStorage.setItem(KEY_BACKEND, bk);
+  else   localStorage.removeItem(KEY_BACKEND);
+  $('keyModal').classList.remove('show');
+  pingBackend();
+});
+
+/* ----------------- tabs ----------------- */
+document.querySelectorAll('.tab').forEach(t => {
+  t.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('.tab-pane').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    $('pane-' + t.dataset.tab).classList.add('active');
+  });
+});
+
+/* ----------------- routing + recall (client-side) ----------------- */
+function routeTask(task) {
+  const t = task.toLowerCase();
+  const has = (...kws) => kws.some(k => t.includes(k));
+  if (has('btc','eth','binance','trade','price','signal','rsi','crypto','usdt','market','bullish','bearish'))
+    return { agent: 'binance', reason: 'crypto / market keyword' };
+  if (has('remember','recall','memory','session','history','decisions','what did','earlier','previously')
+      || has('what was','from memory','last task','last thing','covered','discussed'))
+    return { agent: 'rag', reason: 'memory keyword' };
+  if (has('research','search','compare','competitor','what is','explain','definition','news','trend'))
+    return { agent: 'research', reason: 'research keyword' };
+  if (has('code','function','class','python','javascript','typescript','write','implement','bug','fix','generate','refactor'))
+    return { agent: 'code', reason: 'engineering keyword' };
+  return { agent: 'code', reason: 'default route' };
+}
+
+function isMemoryLikeQuery(task) {
+  const t = String(task || '').toLowerCase();
+  return /\b(remember|recall|memory|session|history|decisions?|earlier|previously|from memory|what did|what we|what i|what was|last task|last thing|discussed|covered|asked you)\b/.test(t);
+}
+
+function recallMemories(task) {
+  if (!state.memories.length) return { items: [], text: '' };
+  const raw = String(task).toLowerCase().replace(/[^a-z0-9\s]/gi, ' ');
+  const words = raw.split(/\s+/).filter(w => w.length >= 4);
+  const scored = state.memories.map(m => {
+    const c = m.content.toLowerCase();
+    const score = words.reduce((s, w) => s + (w && c.includes(w) ? 1 : 0), 0);
+    return { m, score };
+  }).filter(x => x.score > 0).sort((a, b) => b.score - a.score).slice(0, 6);
+  let items = scored.map(x => x.m);
+  if (items.length === 0 && isMemoryLikeQuery(task)) {
+    const wantsTasks = /\blast\b|\bprevious\b|\basked\b|coding task|last task|what was|what did\b/i.test(task);
+    const pool = wantsTasks ? state.memories.filter(m => m.type === 'task') : state.memories;
+    const src = pool.length ? pool : state.memories;
+    items = src.slice(0, 10);
+  }
+  state.memoriesRecalled += items.length;
+  return {
+    items,
+    text: items.map(m => `- [${m.type}] ${m.content.slice(0, 280)}`).join('\n'),
+  };
+}
+
+/* ----------------- OpenAI API ----------------- */
+async function callClaude(systemPrompt, userMessage, { maxTokens = 1000 } = {}) {
+  if (!state.apiKey) throw new Error('No OpenAI API key set. Click the key icon in the header.');
+  const res = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${state.apiKey}`,
+    },
+    body: JSON.stringify({
+      model: MODEL,
+      max_tokens: maxTokens,
+      temperature: 0.2,
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userMessage },
+      ],
+    }),
+  });
+  if (!res.ok) {
+    const txt = await res.text();
+    throw new Error(`OpenAI API ${res.status}: ${txt.slice(0, 300)}`);
+  }
+  const data = await res.json();
+  return (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '';
+}
+
+function safeParseJson(text) {
+  if (!text) return {};
+  let t = text.trim();
+  const fence = t.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fence) t = fence[1].trim();
+  if (t[0] !== '{') {
+    const a = t.indexOf('{'), b = t.lastIndexOf('}');
+    if (a >= 0 && b > a) t = t.slice(a, b + 1);
+  }
+  try { return JSON.parse(t); } catch { return {}; }
+}
+
+/* ----------------- backend health ping ----------------- */
+async function pingBackend() {
+  const dot = $('backendDot'), lbl = $('backendLabel'), pill = $('backendPill');
+  const banner = $('backendKeyBanner');
+  if (banner) banner.classList.remove('show');
+  state.backendAuthNeeded = false;
+  state.backendDiag = '';
+  let pingBranch = 'unknown';
+  let metricsStatus = null;
+  let metaAuthConfigured = false;
+  let metaHttpOk = false;
+  try {
+    const r = await fetch(`${BACKEND_URL}/health`, { method: 'GET', cache: 'no-store' });
+    if (!r.ok) throw new Error(`health ${r.status}`);
+    const metaR = await fetch(`${BACKEND_URL}/api/meta`, { method: 'GET', cache: 'no-store' });
+    metaHttpOk = metaR.ok;
+    const meta = metaR.ok ? await metaR.json() : { api_auth_configured: false };
+    metaAuthConfigured = !!meta.api_auth_configured;
+    const rev = meta.api_revision;
+    if (typeof rev !== 'number' || rev < MIN_API_REVISION) {
+      pingBranch = 'stale_api_revision';
+      state.backendOnline = false;
+      state.backendAuthNeeded = false;
+      dot.style.background = 'var(--amber)';
+      lbl.textContent = 'backend: restart server';
+      pill.title =
+        'This API process is outdated (missing new routes). Close the server window and run Start-MustAgent.bat again, or set MUST_AGENT_KILL_PORT_8000=1 and run run.ps1.';
+      return;
+    }
+    if (!meta.api_auth_configured) {
+      pingBranch = 'meta_no_auth';
+      state.backendOnline = false;
+      state.backendAuthNeeded = false;
+      dot.style.background = 'var(--amber)';
+      lbl.textContent = 'backend: not configured';
+      pill.title = 'Set MUST_AGENT_API_KEY in server .env (see README), then restart';
+      return;
+    }
+    if (!(state.backendApiKey || '').trim()) {
+      pingBranch = 'no_shield_key';
+      state.backendOnline = false;
+      state.backendAuthNeeded = true;
+      dot.style.background = 'var(--amber)';
+      lbl.textContent = 'backend: set API key';
+      pill.title = `Paste MUST_AGENT_API_KEY in shield → Backend API key (same value as .env)`;
+      return;
+    }
+    const m = await fetch(`${BACKEND_URL}/api/metrics`, {
+      method: 'GET',
+      cache: 'no-store',
+      headers: { ...backendHeaders() },
+    });
+    metricsStatus = m.status;
+    state.backendOnline = m.ok;
+    if (!m.ok) state.backendAuthNeeded = true;
+    pingBranch = m.ok ? 'metrics_ok' : `metrics_http_${m.status}`;
+  } catch (err) {
+    state.backendOnline = false;
+    state.backendDiag = errMsg(err);
+    if (pingBranch === 'unknown') pingBranch = 'fetch_exception';
+  } finally {
+    if (pingBranch === 'no_shield_key' && metaAuthConfigured && !sessionStorage.getItem('must_backend_key_prompt_v1')) {
+      sessionStorage.setItem('must_backend_key_prompt_v1', '1');
+      const modal = $('keyModal');
+      if (modal && !modal.classList.contains('show')) {
+        $('keyInput').value = state.apiKey;
+        $('backendKeyInput').value = state.backendApiKey;
+        modal.classList.add('show');
+        setTimeout(() => {
+          const el = $('backendKeyInput');
+          if (el) el.focus();
+        }, 50);
+      }
+    }
+    if (banner) {
+      if (pingBranch === 'no_shield_key' && metaAuthConfigured) {
+        banner.classList.add('show');
+        if (!sessionStorage.getItem('must_backend_banner_h8_v1')) {
+          sessionStorage.setItem('must_backend_banner_h8_v1', '1');
+        }
+      }
+    }
+  }
+  if (state.backendOnline) {
+    dot.style.background = 'var(--green)';
+    lbl.textContent = 'backend online';
+    pill.title = `Authenticated API at ${BACKEND_URL} — benchmark + server pipeline`;
+  } else if (state.backendAuthNeeded) {
+    dot.style.background = 'var(--amber)';
+    lbl.textContent = 'backend: set API key';
+    pill.title = `Paste MUST_AGENT_API_KEY (shield icon)`;
+  } else {
+    dot.style.background = 'var(--text3)';
+    lbl.textContent = 'in-browser';
+    const tip = state.backendDiag
+      ? `${state.backendDiag} — check ${BACKEND_URL}`
+      : `No backend at ${BACKEND_URL} — client-side only`;
+    pill.title = tip;
+  }
+}
+
+/* ----------------- live Binance ----------------- */
+const BINANCE_SYMBOLS = ['BTC','ETH','SOL','BNB','XRP','ADA','AVAX','DOGE','MATIC','LINK','ARB','OP','SUI','APT'];
+
+function extractSymbol(task) {
+  const upper = task.toUpperCase();
+  const m = upper.match(/\b([A-Z]{2,6})(USDT|\/USDT|-USDT)?\b/g) || [];
+  for (const tok of m) {
+    const base = tok.replace(/[^A-Z]/g, '').replace(/USDT$/, '');
+    if (BINANCE_SYMBOLS.includes(base)) return base + 'USDT';
+    if (/^[A-Z]+USDT$/.test(tok)) return tok;
+  }
+  return 'BTCUSDT';
+}
+
+async function fetchBinanceIndicators(symbol) {
+  const url = `https://api.binance.com/api/v3/klines?symbol=${encodeURIComponent(symbol)}&interval=1h&limit=100`;
+  const r = await fetch(url, { cache: 'no-store' });
+  if (!r.ok) throw new Error(`Binance ${r.status}`);
+  const klines = await r.json();
+  if (!Array.isArray(klines)) throw new Error('Binance returned non-array (rate limit or API error)');
+  if (klines.length < 20) throw new Error('insufficient data');
+  const closes = klines.map(k => parseFloat(k[4]));
+  const volumes = klines.map(k => parseFloat(k[5]));
+  const rsi = computeRSI(closes, 14);
+  const lastVol = volumes[volumes.length - 1];
+  const avgVol = volumes.slice(-21, -1).reduce((a,b) => a+b, 0) / 20;
+  const volRatio = avgVol ? lastVol / avgVol : 1;
+  const prev = closes[closes.length - 2];
+  const last = closes[closes.length - 1];
+  const momentum = prev ? ((last - prev) / prev) * 100 : 0;
+  const { signal, confidence } = detectSignal(rsi, volRatio >= 1.5, momentum);
+  return {
+    symbol, interval: '1h',
+    last_price: last,
+    rsi: +rsi.toFixed(2),
+    volume_ratio: +volRatio.toFixed(2),
+    volume_spike: volRatio >= 1.5,
+    momentum_pct: +momentum.toFixed(3),
+    signal, confidence: +confidence.toFixed(2),
+    is_live: true,
+    fetched_at: new Date().toISOString(),
+  };
+}
+
+function computeRSI(closes, period = 14) {
+  if (closes.length < period + 1) return 50;
+  let gain = 0, loss = 0;
+  for (let i = 1; i <= period; i++) {
+    const d = closes[i] - closes[i-1];
+    if (d > 0) gain += d; else loss -= d;
+  }
+  let avgGain = gain / period;
+  let avgLoss = loss / period;
+  for (let i = period + 1; i < closes.length; i++) {
+    const d = closes[i] - closes[i-1];
+    const g = d > 0 ? d : 0;
+    const l = d < 0 ? -d : 0;
+    avgGain = (avgGain * (period - 1) + g) / period;
+    avgLoss = (avgLoss * (period - 1) + l) / period;
+  }
+  if (avgLoss === 0) return 100;
+  const rs = avgGain / avgLoss;
+  return 100 - (100 / (1 + rs));
+}
+
+function detectSignal(rsi, volSpike, momentum) {
+  if (rsi <= 30 && momentum > -1.5) return { signal: 'BUY',  confidence: Math.min(1, 0.55 + (volSpike ? 0.15 : 0)) };
+  if (rsi >= 70 && momentum < 1.5)  return { signal: 'SELL', confidence: Math.min(1, 0.55 + (volSpike ? 0.15 : 0)) };
+  if (rsi < 45 && momentum > 0.4)   return { signal: 'BUY',  confidence: volSpike ? 0.6 : 0.5 };
+  if (rsi > 55 && momentum < -0.4)  return { signal: 'SELL', confidence: volSpike ? 0.6 : 0.5 };
+  return { signal: 'NEUTRAL', confidence: 0.4 };
+}
+
+function formatBinanceUserMessage(task, ind) {
+  return (
+    `User question: ${task}\n\n` +
+    `LIVE indicators (Binance public API @ ${ind.fetched_at}):\n` +
+    `- Symbol: ${ind.symbol} (${ind.interval})\n` +
+    `- Last price: ${ind.last_price}\n` +
+    `- RSI(14): ${ind.rsi}\n` +
+    `- Volume ratio (current vs 20-avg): ${ind.volume_ratio}× ${ind.volume_spike ? '(spike)' : '(normal)'}\n` +
+    `- 1h momentum: ${ind.momentum_pct}%\n` +
+    `- Computed signal: ${ind.signal} (confidence ${ind.confidence})\n\n` +
+    `Write the analyst note. Reference the numbers above explicitly.`
+  );
+}
+
+function renderBinancePreamble(ind) {
+  return (
+    `**${ind.symbol} · ${ind.interval}** — Signal: **${ind.signal}** (confidence ${ind.confidence}) · live\n\n` +
+    `- Last price: \`${ind.last_price}\`\n` +
+    `- RSI(14): \`${ind.rsi}\`\n` +
+    `- 1h momentum: \`${ind.momentum_pct}%\`\n` +
+    `- Volume vs 20-avg: \`${ind.volume_ratio}×\` ${ind.volume_spike ? '(spike)' : '(normal)'}`
+  );
+}
+
+/* ----------------- pipeline ----------------- */
+function mapServerTaskToBubbleData(data) {
+  const sb = data.score_breakdown || {};
+  const finalScore = typeof data.priority_score === 'number' ? data.priority_score : (sb.final_score || 0);
+  const score = {
+    final_score: finalScore,
+    impact: sb.impact ?? 0,
+    urgency: sb.urgency ?? 0,
+    strategic_fit: sb.strategic_fit ?? 0,
+    effort: sb.effort ?? 0,
+    confidence: sb.confidence ?? 0,
+    reasoning: sb.reasoning || {},
+    error: sb.error || null,
+  };
+  const ag = data.agent_used || 'code';
+  const critique = {
+    overall: Number(data.critique_score) || 0,
+    feedback: data.critique_feedback || '',
+  };
+  const route = { agent: ag, reason: data.routing_reason || 'server' };
+  const recall = { items: [], text: '' };
+  return {
+    agent: ag,
+    output: data.output || '',
+    score,
+    critique,
+    wasRewritten: !!data.was_rewritten,
+    latency: data.latency_ms || 0,
+    recall,
+    route,
+  };
+}
+
+async function sendTask() {
+  if (state.isProcessing) return;
+  const task = ta.value.trim();
+  if (!task) return;
+  await pingBackend();
+  const useBackend = state.backendOnline && (state.backendApiKey || '').trim();
+  if (!useBackend && !state.apiKey) {
+    $('keyModal').classList.add('show');
+    setTimeout(() => $('keyInput').focus(), 50);
+    return;
+  }
+
+  state.isProcessing = true;
+  sendBtn.disabled = true;
+  ta.value = '';
+  autoresize(ta);
+
+  const welcome = $('welcome');
+  if (welcome) welcome.remove();
+
+  const t0 = performance.now();
+
+  appendUserBubble(task);
+  scrollBottom();
+
+  if (useBackend) {
+    try {
+      const r = await fetch(`${BACKEND_URL}/api/task`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...backendHeaders() },
+        body: JSON.stringify({ task, context: '' }),
+      });
+      const raw = await r.text();
+      if (!r.ok) {
+        if (r.status === 401 || r.status === 403) {
+          throw new Error('API rejected the key — paste MUST_AGENT_API_KEY from .env into shield → Backend API key.');
+        }
+        if (r.status === 429) {
+          const ra = r.headers.get('Retry-After');
+          throw new Error(
+            `Rate limited (429). Wait ${ra || '60'}s — benchmark and rapid /api calls share per-IP limits.`,
+          );
+        }
+        if (r.status === 503) {
+          throw new Error(
+            'Server not ready (503) — set MUST_AGENT_API_KEY in server .env and restart (see README).',
+          );
+        }
+        throw new Error(raw.slice(0, 500));
+      }
+      let data;
+      try {
+        data = JSON.parse(raw);
+      } catch {
+        throw new Error('Server returned non-JSON (is uvicorn running the right app?) — ' + raw.slice(0, 200));
+      }
+      const pack = mapServerTaskToBubbleData(data);
+      const latency = Math.round(performance.now() - t0);
+      appendAgentBubble({ ...pack, latency: data.latency_ms || latency });
+      state.tasks += 1;
+      state.scores.push(pack.score.final_score);
+      state.critiqueScores.push(Number(pack.critique.overall) || 0);
+      state.latencies.push(data.latency_ms || latency);
+      const now = new Date().toISOString();
+      state.memories.unshift({ content: task, type: 'task', ts: now, agent: pack.agent });
+      state.memories.unshift({ content: pack.output, type: 'result', ts: now, agent: pack.agent });
+      state.memoriesStored += 2;
+      if (state.memories.length > 60) state.memories = state.memories.slice(0, 60);
+      state.auditLog.unshift({
+        agent: pack.agent, action: 'run_task_server',
+        time: now, score: pack.score.final_score, critique: pack.critique.overall,
+        latency: data.latency_ms || latency, rewritten: pack.wasRewritten,
+      });
+      if (state.auditLog.length > 100) state.auditLog.length = 100;
+      renderMemoryPanel();
+      renderMetrics();
+      renderAudit();
+    } catch (e) {
+      appendAgentBubble({
+        agent: 'code',
+        output: `**Backend error**\n\n\`${escapeHtml(errMsg(e))}\``,
+        score: { final_score: 0, impact: 0, urgency: 0, strategic_fit: 0, effort: 0, confidence: 0, reasoning: {} },
+        critique: { overall: 0, feedback: '' },
+        wasRewritten: false,
+        latency: Math.round(performance.now() - t0),
+        recall: { items: [], text: '' },
+        route: { agent: 'code', reason: 'error' },
+      });
+    } finally {
+      state.isProcessing = false;
+      sendBtn.disabled = false;
+      scrollBottom();
+    }
+    return;
+  }
+
+  let latency = 0;
+  try {
+  const { traceEl, steps, setStep, finishStep, setLabel } = appendPipelineTrace();
+  scrollBottom();
+
+  setLabel('Routing…');
+  setStep(0, 'active');
+  const route = routeTask(task);
+  await tinyDelay(200);
+  finishStep(0, route.agent.toUpperCase());
+  setActiveAgent(route.agent);
+
+  setLabel('Recalling memory…');
+  setStep(1, 'active');
+  const recall = recallMemories(task);
+  await tinyDelay(200);
+  finishStep(1, recall.items.length ? `${recall.items.length} hits` : 'no hits');
+
+  setLabel('Scoring priority…');
+  setStep(2, 'active');
+  let score = null;
+  try {
+    const scoreText = await callClaude(PROMPTS.scorer, task, { maxTokens: 600 });
+    const parsed = safeParseJson(scoreText);
+    if (Object.keys(parsed).length === 0) {
+      score = computeFinalScore({
+        impact: 66,
+        urgency: 66,
+        strategic_fit: 66,
+        effort: 41,
+        confidence: 0.35,
+        reasoning: { fallback: 'Scorer returned empty / unparseable JSON — neutral band (same formula as server).' },
+      });
+      score.error = 'scorer_parse';
+    } else {
+      score = computeFinalScore(parsed);
+    }
+  } catch (e) {
+    score = { final_score: 0, error: errMsg(e),
+      impact: 0, urgency: 0, strategic_fit: 0, effort: 0, confidence: 0, reasoning: {} };
+  }
+  finishStep(2, String(score.final_score));
+
+  setLabel(`${AGENTS[route.agent].name} executing…`);
+  setStep(3, 'active');
+  setActiveAgent(route.agent);
+  let agentOutput = '';
+  let binanceIndicators = null;
+  try {
+    let userMessage = task;
+    if (route.agent === 'binance') {
+      try {
+        binanceIndicators = await fetchBinanceIndicators(extractSymbol(task));
+        userMessage = formatBinanceUserMessage(task, binanceIndicators);
+      } catch (e) {
+        userMessage = `${task}\n\n(Note: live Binance API unreachable — ${errMsg(e)}. Use realistic illustrative values and clearly label them as such.)`;
+      }
+    } else if (route.agent === 'rag' && recall.items.length) {
+      userMessage =
+        `${task}\n\n` +
+        `(System note: ${recall.items.length} session memory line(s) were injected into your system prompt above. ` +
+        `You must ground your answer in them — do not reply "no relevant memories" unless that block is empty.)`;
+    }
+    agentOutput = await callClaude(buildAgentPrompt(route.agent, recall.text), userMessage, { maxTokens: 1500 });
+    if (binanceIndicators) {
+      agentOutput = renderBinancePreamble(binanceIndicators) + '\n\n' + agentOutput;
+    }
+  } catch (e) {
+    agentOutput = `Agent error: ${errMsg(e)}`;
+  }
+  finishStep(3, binanceIndicators ? `live · ${binanceIndicators.symbol}` : 'done');
+
+  setLabel('Self-critique…');
+  setStep(4, 'active');
+  setActiveAgent('critic');
+  let critique = { overall: 7, feedback: '', accuracy: 7, completeness: 7, clarity: 7, rewrite_needed: false };
+  try {
+    const critText = await callClaude(PROMPTS.critic,
+      `TASK:\n${task}\n\nAI OUTPUT:\n${agentOutput}\n\nReturn JSON only.`, { maxTokens: 400 });
+    const parsed = safeParseJson(critText);
+    critique = { ...critique, ...parsed };
+  } catch (e) {
+    critique.feedback = `critic error: ${errMsg(e)}`;
+  }
+
+  let wasRewritten = false;
+  if (Number(critique.overall) < 7.0) {
+    setLabel('Rewriting…');
+    try {
+      const rewritten = await callClaude(PROMPTS.rewriter,
+        `Task:\n${task}\n\nCritic feedback:\n${critique.feedback || ''}\n\nOriginal response:\n${agentOutput}\n\nRewrite. Output only the new response.`,
+        { maxTokens: 1500 });
+      if (rewritten && rewritten.length > 30) {
+        agentOutput = rewritten;
+        wasRewritten = true;
+        state.rewrites += 1;
+      }
+    } catch (e) { /* keep original */ }
+  }
+  finishStep(4, `${Number(critique.overall).toFixed(1)}/10${wasRewritten ? ' · rewrote' : ''}`);
+
+  setLabel('Persisting memory…');
+  setStep(5, 'active');
+  const now = new Date().toISOString();
+  state.memories.unshift({ content: task,        type: 'task',   ts: now, agent: route.agent });
+  state.memories.unshift({ content: agentOutput, type: 'result', ts: now, agent: route.agent });
+  state.memoriesStored += 2;
+  if (state.memories.length > 60) state.memories = state.memories.slice(0, 60);
+  await tinyDelay(150);
+  finishStep(5, '+2');
+
+  setActiveAgent(null);
+
+  latency = Math.round(performance.now() - t0);
+  state.tasks += 1;
+  state.scores.push(score.final_score);
+  state.critiqueScores.push(Number(critique.overall) || 0);
+  state.latencies.push(latency);
+  state.auditLog.unshift({
+    agent: route.agent, action: 'run_task',
+    time: now, score: score.final_score, critique: critique.overall,
+    latency, rewritten: wasRewritten,
+  });
+  if (state.auditLog.length > 100) state.auditLog.length = 100;
+
+  appendAgentBubble({ agent: route.agent, output: agentOutput, score, critique, wasRewritten, latency, recall, route });
+
+  setLabel(`Done · ${fmtMs(latency)}`);
+  renderAgentList();
+  renderMemoryPanel();
+  renderMetrics();
+  renderAudit();
+  } catch (e) {
+    latency = Math.round(performance.now() - t0);
+    appendAgentBubble({
+      agent: 'code',
+      output: `**Unexpected error**\n\n\`${escapeHtml(errMsg(e))}\``,
+      score: { final_score: 0, impact: 0, urgency: 0, strategic_fit: 0, effort: 0, confidence: 0, reasoning: {} },
+      critique: { overall: 0, feedback: '' },
+      wasRewritten: false,
+      latency,
+      recall: { items: [], text: '' },
+      route: { agent: 'code', reason: 'error' },
+    });
+  } finally {
+    state.isProcessing = false;
+    sendBtn.disabled = false;
+    scrollBottom();
+  }
+}
+
+function buildAgentPrompt(agent, mems) {
+  switch (agent) {
+    case 'binance':  return PROMPTS.binance(mems);
+    case 'rag':      return PROMPTS.rag(mems || '(none stored yet)');
+    case 'research': return PROMPTS.research(mems);
+    default:         return PROMPTS.code(mems);
+  }
+}
+
+function computeFinalScore(p) {
+  const clip = (v, lo, hi) => Math.max(lo, Math.min(hi, Number(v) || 0));
+  const impact = clip(p.impact, 0, 100);
+  const urgency = clip(p.urgency, 0, 100);
+  const fit = clip(p.strategic_fit, 0, 100);
+  const effort = clip(p.effort, 0, 100);
+  const raw = Math.max(0, Math.min(100,
+    impact * 0.40 + urgency * 0.25 + fit * 0.20 - effort * 0.15));
+  return {
+    impact, urgency, strategic_fit: fit, effort,
+    raw_score: Math.round(raw * 100) / 100,
+    final_score: Math.round(raw * 100),
+    confidence: clip(p.confidence, 0, 1),
+    reasoning: p.reasoning || {},
+  };
+}
+
+function tinyDelay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+/* ----------------- agent activity ----------------- */
+function setActiveAgent(key) {
+  Object.values(AGENTS).forEach(a => { a.status = 'idle'; });
+  if (key && AGENTS[key]) AGENTS[key].status = 'active';
+  state.activeAgent = key;
+  $('agentRunningLbl').textContent = key ? `${AGENTS[key].name} running` : 'idle';
+  renderAgentList();
+}
+
+/* ----------------- bubbles ----------------- */
+function appendUserBubble(text) {
+  const wrap = el('div', 'msg user');
+  const b = el('div', 'bubble', renderMarkdown(text));
+  wrap.appendChild(b);
+  $('conv').appendChild(wrap);
+}
+
+function appendPipelineTrace() {
+  const wrap = el('div', 'msg agent');
+  const b = el('div', 'bubble');
+  b.style.maxWidth = '78%';
+  b.style.background = 'transparent';
+  b.style.border = 'none';
+  b.style.padding = '0';
+
+  const labels = ['Route', 'Memory recall', 'Priority score', 'Agent execution', 'Critique', 'Persist'];
+  const trace = el('div', 'trace');
+  trace.innerHTML = `
+    <div class="trace-head">
+      <div class="thinking-dots"><span></span><span></span><span></span></div>
+      <span id="traceLabel">Starting…</span>
+    </div>`;
+  const steps = labels.map((l) => {
+    const s = el('div', 'trace-step');
+    s.innerHTML = `<div class="trace-dot"></div><div class="trace-name">${l}</div><div class="trace-time">—</div>`;
+    trace.appendChild(s);
+    return s;
+  });
+  b.appendChild(trace);
+  wrap.appendChild(b);
+  $('conv').appendChild(wrap);
+
+  const setLabel = (txt) => trace.querySelector('#traceLabel').textContent = txt;
+  const setStep = (i, status) => steps[i].classList.add(status);
+  const finishStep = (i, info) => {
+    steps[i].classList.remove('active');
+    steps[i].classList.add('done');
+    if (info) steps[i].querySelector('.trace-time').textContent = info;
+  };
+  return { traceEl: trace, steps, setStep, finishStep, setLabel };
+}
+
+function appendAgentBubble({ agent, output, score, critique, wasRewritten, latency, recall, route }) {
+  const wrap = el('div', 'msg agent');
+  const b = el('div', 'bubble');
+  const A = AGENTS[agent] || AGENTS.code;
+
+  const sCls = scoreClass(score.final_score);
+  const cCls = critiqueClass(Number(critique.overall) || 0);
+  const card = el('div', 'score-card');
+  card.innerHTML = `
+    <div class="score-top">
+      <div>
+        <div class="score-num ${sCls}">${score.final_score.toLocaleString()}</div>
+        <div class="score-lbl">priority · ${A.name.toLowerCase()} · ${escapeHtml(route.reason)}</div>
+      </div>
+      <div class="score-right">
+        <div class="crit ${cCls}">${Number(critique.overall).toFixed(1)}/10</div>
+        <div class="score-lbl">critique${wasRewritten ? ' · rewrote' : ''}</div>
+      </div>
+    </div>
+    <div class="score-bars">
+      ${barRow('impact', score.impact)}
+      ${barRow('urgency', score.urgency)}
+      ${barRow('strategy', score.strategic_fit)}
+      ${barRow('effort', score.effort, true)}
+    </div>`;
+  b.appendChild(card);
+
+  const body = el('div');
+  body.innerHTML = renderMarkdown(output || '(no output)');
+  b.appendChild(body);
+
+  const meta = el('div', 'msg-meta',
+    `<span>${A.icon} ${A.name}</span>` +
+    `<span>${fmtMs(latency)}</span>` +
+    `<span>${recall.items.length} memories injected</span>` +
+    (critique.feedback ? `<span title="${escapeHtml(critique.feedback)}">critic ✓</span>` : ''));
+  b.appendChild(meta);
+
+  wrap.appendChild(b);
+  $('conv').appendChild(wrap);
+}
+
+function barRow(name, val, isEffort) {
+  const v = Math.round(Number(val) || 0);
+  return `<div class="bar-row">
+    <div class="bar-name">${name}</div>
+    <div class="bar-track"><div class="bar-fill ${isEffort ? 'effort' : ''}" style="width:${v}%"></div></div>
+    <div class="bar-val">${v}</div>
+  </div>`;
+}
+
+function scrollBottom() {
+  const conv = $('conv');
+  conv.scrollTo({ top: conv.scrollHeight, behavior: 'smooth' });
+}
+
+/* ----------------- right + left panels ----------------- */
+function renderMetrics() {
+  $('mTasks').textContent = state.tasks;
+  $('mAvgScore').textContent = state.scores.length
+    ? Math.round(avg(state.scores)).toLocaleString() : '—';
+  $('mAvgCritique').textContent = state.critiqueScores.length
+    ? avg(state.critiqueScores).toFixed(1) : '—';
+  $('mAvgLatency').textContent = state.latencies.length
+    ? fmtMs(Math.round(avg(state.latencies))) : '—';
+  $('mRewrites').textContent = state.rewrites;
+  $('mMemories').textContent = state.memoriesStored;
+  $('memStored').textContent = state.memoriesStored;
+  $('memRecalled').textContent = state.memoriesRecalled;
+}
+
+function renderMemoryPanel() {
+  const list = $('memoryList');
+  $('memCountLbl').textContent = state.memories.length;
+  if (!state.memories.length) {
+    list.innerHTML = '<div class="memory-empty">no memories yet — run a task</div>';
+    return;
+  }
+  list.innerHTML = '';
+  state.memories.slice(0, 10).forEach(m => {
+    const c = el('div', 'memory-chip');
+    c.innerHTML = `
+      <div class="memory-chip-head">
+        <span class="memory-tag ${m.type}">${m.type}</span>
+        <span>${m.agent}</span>
+        <span style="margin-left:auto">${new Date(m.ts).toLocaleTimeString()}</span>
+      </div>
+      <div class="memory-content">${escapeHtml(m.content.slice(0, 220))}</div>`;
+    list.appendChild(c);
+  });
+}
+
+function renderAudit() {
+  const list = $('auditList');
+  $('auditCount').textContent = state.auditLog.length;
+  if (!state.auditLog.length) {
+    list.innerHTML = '<div class="memory-empty">no actions logged yet</div>';
+    return;
+  }
+  list.innerHTML = '';
+  state.auditLog.slice(0, 30).forEach(row => {
+    const r = el('div', 'audit-row');
+    r.innerHTML = `
+      <div class="audit-head">
+        <span class="audit-agent">${escapeHtml(row.agent)}</span>
+        <span style="margin-left:auto">${new Date(row.time).toLocaleTimeString()}</span>
+      </div>
+      <div class="audit-action">${escapeHtml(row.action || 'run_task')}</div>
+      <div class="audit-meta">
+        <span>score <span class="ok">${row.score.toLocaleString()}</span></span>
+        <span>critique <span class="${row.critique >= 7 ? 'ok' : 'warn'}">${Number(row.critique).toFixed(1)}</span></span>
+        <span>${fmtMs(row.latency)}</span>
+        ${row.rewritten ? '<span class="warn">rewrote</span>' : ''}
+      </div>`;
+    list.appendChild(r);
+  });
+}
+
+/* ----------------- benchmark ----------------- */
+$('runBenchBtn').addEventListener('click', runBenchmark);
+
+async function runBenchmark() {
+  const btn = $('runBenchBtn');
+  const out = $('benchOut');
+  await pingBackend();
+  if (!state.backendOnline) {
+    out.style.display = 'block';
+    const hint = state.backendAuthNeeded
+      ? `Paste <code>MUST_AGENT_API_KEY</code> from your server <code>.env</code> into the shield icon → <strong>Backend API key</strong>, save, refresh.`
+      : `Start the FastAPI server (<code>./run.sh</code> or <code>Start-MustAgent.bat</code>), then refresh.`;
+    out.innerHTML = `<strong>Backend required.</strong> Benchmark calls <code>POST /api/benchmark</code> (authenticated).<br/>${hint}`;
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = 'Running 10 cases…';
+  out.style.display = 'block';
+  out.innerHTML = '<em>This takes ~60–90 seconds. Streaming results below…</em>';
+  try {
+    const r = await fetch(`${BACKEND_URL}/api/benchmark?limit=10`, {
+      method: 'POST',
+      headers: { ...backendHeaders() },
+    });
+    const raw = await r.text();
+    if (!r.ok) {
+      if (r.status === 429) {
+        const ra = r.headers.get('Retry-After');
+        throw new Error(`Rate limited (429). Wait ${ra || '60'}s before running the benchmark again.`);
+      }
+      if (r.status === 401 || r.status === 403) {
+        throw new Error('Invalid backend API key — paste MUST_AGENT_API_KEY from .env into the shield.');
+      }
+      throw new Error(raw.slice(0, 400) || `backend ${r.status}`);
+    }
+    let data;
+    try {
+      data = JSON.parse(raw);
+    } catch {
+      throw new Error('Benchmark response was not JSON — ' + raw.slice(0, 200));
+    }
+    out.innerHTML = renderBenchReport(data);
+  } catch (e) {
+    out.innerHTML = `<strong>Benchmark failed:</strong> ${escapeHtml(errMsg(e))}`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Run live benchmark';
+  }
+}
+
+function renderBenchReport(d) {
+  const winnerColor = d.overall_winner === 'must_agent' ? 'var(--green)'
+                    : d.overall_winner === 'tie' ? 'var(--amber)' : 'var(--red)';
+  const rows = (d.results || []).map(r => `
+    <tr>
+      <td>${escapeHtml(String(r.case_id ?? ''))}</td>
+      <td class="num">${Number(r.must_agent_score).toFixed(1)}</td>
+      <td class="num">${Number(r.raw_claude_score).toFixed(1)}</td>
+      <td class="num" style="color:${r.agent_correct ? 'var(--green)' : 'var(--amber)'}">${escapeHtml(r.actual_agent)}</td>
+    </tr>`).join('');
+  return `
+    <div style="margin-bottom:8px">
+      <strong>Winner:</strong> <span style="color:${winnerColor}">${escapeHtml(String(d.overall_winner ?? ''))}</span><br/>
+      MUST Agent <strong>${escapeHtml(String(d.must_agent_avg_score ?? ''))}</strong> vs Raw Claude <strong>${escapeHtml(String(d.raw_claude_avg_score ?? ''))}</strong> ·
+      Routing accuracy <strong>${Math.round(Number(d.routing_accuracy || 0) * 100)}%</strong>
+    </div>
+    <table class="bench-table">
+      <thead><tr><th>#</th><th class="num">MUST</th><th class="num">Raw</th><th class="num">routed</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div style="font-size:11px;color:var(--text3);margin-top:8px;font-family:'DM Mono'">
+      ${escapeHtml(d.summary)}
+    </div>`;
+}
+
+/* ----------------- boot ----------------- */
+(async () => {
+  await ensureBackendUrlForFile();
+  await pingBackend();
+  setInterval(pingBackend, 15000);
+})();
+</script>
+</body>
+</html>
