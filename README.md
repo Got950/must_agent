@@ -102,12 +102,12 @@ Server-side features (persistent Chroma/SQLite ingest, authenticated benchmark, 
                     AuditLog (SQLite)
 ```
 
-**Data stores**
+**Data store**
 
 | Store | Path (default) | Role |
 |--------|----------------|------|
 | Vector memory (tasks/results) | `data/chroma_db/` collection `agent_memory` | Session + semantic recall |
-| RAG documents | `data/chroma_db/` collection `rag_docs` | Ingested files / repo chunks |
+| RAG documents | `data/chroma_db/` collection `rag_docs_minilm` | Ingested files / repo chunks (embeddings: `all-MiniLM-L6-v2`) |
 | Audit | `data/audit.db` | Append-only task audit |
 
 ---
@@ -118,12 +118,12 @@ Server-side features (persistent Chroma/SQLite ingest, authenticated benchmark, 
 |--------|------------|
 | API | **FastAPI** 0.115, **Pydantic** v2, **Uvicorn** |
 | LLM | **OpenAI** API (`gpt-4o-mini` in agents/scorer/critic/benchmark) |
-| Vectors | **ChromaDB** (persistent client, telemetry off) |
+| Vectors | **ChromaDB**; RAG collection uses **Sentence Transformers** [`all-MiniLM-L6-v2`](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) (local embeddings) |
 | Structured audit | **SQLite** |
 | HTTP client | **httpx** (agents/tools) |
 | Git ingest | **GitPython** (optional **GITHUB_TOKEN** for private/heavy use) |
 | Frontend | Single **HTML/CSS/JS** file, no bundler |
-| Launch | **bash** (`run.sh`), **PowerShell** (`run.ps1`), **cmd** (`Start-MustAgent.bat`) |
+| Launch | **bash** (`run.sh`), **PowerShell** (`run.ps1`), **cmd** (`Start-MustAgent.bat`, **`dev.cmd`**) |
 
 ---
 
@@ -136,6 +136,7 @@ must_agent/
 ├── .env.example               # Copy → .env; documents all config keys
 ├── .gitignore                 # Ignores .venv, .env, data stores, logs, __pycache__
 ├── Start-MustAgent.bat        # Windows: sets kill-port env + invokes run.ps1
+├── dev.cmd                    # Windows: minimal launcher — .venv python + uvicorn (fixed port 8000)
 ├── run.ps1                    # Windows launcher (venv, deps, port selection, uvicorn)
 ├── run.sh                     # macOS/Linux launcher (venv, deps, port selection, uvicorn)
 ├── tools/
@@ -191,6 +192,9 @@ chmod +x run.sh && ./run.sh
 **Windows (recommended)**  
 Double-click **`Start-MustAgent.bat`**. This sets **`MUST_AGENT_KILL_PORT_8000=1`** so a stale process on the preferred port (default **8000**) is stopped before bind.
 
+**Windows (minimal — always uses project `.venv`)**  
+Double-click **`dev.cmd`** or run `.\dev.cmd` from **`must_agent`**. Creates **`.venv`** / installs deps if needed, then runs **`python -m uvicorn`** via **`.venv\Scripts\python.exe`** (avoids **`ModuleNotFoundError: chromadb`** when a global **`uvicorn`** on PATH uses system Python).
+
 **Windows (PowerShell)**
 
 ```powershell
@@ -226,8 +230,10 @@ python -m venv .venv
 source .venv/bin/activate   # or .venv\Scripts\activate on Windows
 pip install -r backend/requirements.txt
 cp .env.example .env      # edit OPENAI_API_KEY and MUST_AGENT_API_KEY
-uvicorn backend.main:app --host 127.0.0.1 --port 8000 --reload
+python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000 --reload
 ```
+
+Use **`python -m uvicorn`** after activating **`.venv`**, or call the venv interpreter explicitly, e.g. **`.venv\Scripts\python.exe -m uvicorn ...`** (Windows). Running bare **`uvicorn`** may pick **system Python**, which does not have **`chromadb`** and other deps installed.
 
 ---
 
@@ -304,7 +310,7 @@ Backend routing (**`orchestrator.py`**) uses keyword sets (case-insensitive subs
 
 **Default route:** **`code`**.
 
-The **SPA** uses a parallel keyword router for **in-browser** mode (not identical strings but same intent). **`RAGAgent`** also implements **ingest** and **Q&A** over **`rag_docs`** when routed as **`rag`** on the server.
+The **SPA** uses a parallel keyword router for **in-browser** mode (not identical strings but same intent). **`RAGAgent`** also implements **ingest** and **Q&A** over **`rag_docs_minilm`** when routed as **`rag`** on the server.
 
 ---
 
@@ -318,10 +324,10 @@ The **SPA** uses a parallel keyword router for **in-browser** mode (not identica
 
 ### RAG (`RAGAgent`)
 
-- Collection **`rag_docs`** (same Chroma path, separate collection).
+- Collection **`rag_docs_minilm`** (same Chroma path, separate from `agent_memory`). Embeddings: **[`sentence-transformers/all-MiniLM-L6-v2`](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2)** (local, deterministic; not the Chroma default embedder). **Re-ingest** after this change if you had data in the old `rag_docs` collection.
 - **Ingest folder**: relative path under project root only; file extensions whitelist (e.g. `.py`, `.md`, `.ts`, …); skips `node_modules`, `.venv`, etc.; **max ~1 MB** per file; chunked with overlap.
 - **Ingest GitHub**: clone via **GitPython** / HTTP; **`GITHUB_TOKEN`** optional.
-- **Answer**: retrieves chunks + injects session memories per system prompt rules (no hallucination when empty).
+- **Answer**: retrieval-only grounding — session memories plus verbatim retrieved chunks ranked by embedding similarity; **no LLM** is used for RAG answers (avoids generative “hallucination” on top of sources).
 
 ---
 
@@ -401,6 +407,7 @@ Do **not** commit secrets. **`.gitignore`** excludes **`.env`**, vector/SQLite d
 | **“restart server”** / stale API | Old uvicorn process | Stop old window; use **`Start-MustAgent.bat`** or kill port **8000**; confirm **`api_revision`** in **`/api/meta`**. |
 | **`file://` + wrong backend** | Saved port in storage | New tab or clear site data; or use **http://127.0.0.1:&lt;port&gt;/** from server. |
 | Port bind errors | All **8000–8010** in use | Free a port or set **`MUST_AGENT_PORT`** to a free value (and ensure CORS includes that origin if non-loopback). |
+| **`ModuleNotFoundError: chromadb`** (or other deps) | **`uvicorn`** used global Python | Activate **`.venv`** and run **`python -m uvicorn ...`**, use **`dev.cmd`** / **`run.ps1`**, or **`.venv\Scripts\python.exe -m uvicorn ...`**. |
 | RAG ingest fails | Path outside repo or bad URL | Use relative folder under **`must_agent`**; valid **https** GitHub URL only. |
 
 ---

@@ -2,10 +2,10 @@
 
 For each test case we run:
   1. The full MUST Agent pipeline (orchestrator).
-  2. A "raw Claude" call — no system prompt, no memory, no critique.
+  2. A raw OpenAI chat call — no system prompt, no memory, no critique.
 
-Both outputs are scored by Claude using the evaluation criteria. The runner
-returns a structured report including routing accuracy and average scores.
+Both outputs are scored by the judge model (OpenAI) using the evaluation criteria.
+The runner returns a structured report including routing accuracy and average scores.
 """
 from __future__ import annotations
 
@@ -132,7 +132,7 @@ class BenchmarkRunner:
 
     async def _run_case(self, case: BenchmarkCase) -> BenchmarkResult:
         must_task = self.orchestrator.run(case["task"])
-        raw_task = self._run_raw_claude(case["task"])
+        raw_task = self._run_raw_openai(case["task"])
         must_result, (raw_text, raw_latency) = await asyncio.gather(must_task, raw_task)
 
         must_score, raw_score = await asyncio.gather(
@@ -154,7 +154,7 @@ class BenchmarkRunner:
             raw_claude_latency_ms=raw_latency,
         )
 
-    async def _run_raw_claude(self, task: str) -> tuple[str, int]:
+    async def _run_raw_openai(self, task: str) -> tuple[str, int]:
         started = time.perf_counter()
         if self._client is None:
             return "[raw model disabled — set OPENAI_API_KEY]", 0
@@ -166,8 +166,8 @@ class BenchmarkRunner:
             )
             text = resp.text.strip()
         except Exception as exc:  # noqa: BLE001
-            logger.warning("Raw Claude call failed: %s", exc)
-            text = f"[raw claude error: {exc}]"
+            logger.warning("Raw OpenAI call failed: %s", exc)
+            text = f"[raw OpenAI error: {exc}]"
         return text, int((time.perf_counter() - started) * 1000)
 
     async def _score_response(self, task: str, response: str, criteria: list[str]) -> float:
@@ -217,7 +217,7 @@ class BenchmarkRunner:
         else:
             winner = "tie"
         summary = (
-            f"MUST Agent avg {must_avg:.2f}/10, raw Claude avg {raw_avg:.2f}/10. "
+            f"MUST Agent avg {must_avg:.2f}/10, raw OpenAI avg {raw_avg:.2f}/10. "
             f"Routing accuracy {routing_acc * 100:.0f}%. Winner: {winner}. "
             f"(Pipeline overhead: {-latency_adv} ms/avg.)"
         )

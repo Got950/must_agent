@@ -19,7 +19,8 @@ logger = logging.getLogger(__name__)
 
 CHROMA_PATH = Path(__file__).resolve().parents[2] / "data" / "chroma_db"
 COLLECTION_NAME = "agent_memory"
-RAG_COLLECTION_NAME = "rag_docs"
+# RAG uses sentence-transformers (all-MiniLM-L6-v2) — not Chroma's default embedder
+RAG_COLLECTION_NAME = "rag_docs_minilm"
 
 VALID_TYPES = {"task", "result", "decision", "preference", "fact"}
 

@@ -26,7 +26,7 @@ BENCHMARK_CASES: list[BenchmarkCase] = [
     },
     {
         "id": 3,
-        "task": "Score and rank these tasks: 1) Fix auth bug blocking prod 2) Add dark mode 3) Binance reconnect logic",
+        "task": "Score and rank these tasks: 1) Fix auth bug blocking prod 2) Add dark mode 3) Exchange API reconnect logic",
         "expected_agent": "code",
         "evaluation_criteria": ["all 3 tasks scored", "clear ranking", "reasoning provided"],
     },
