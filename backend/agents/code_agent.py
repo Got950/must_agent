@@ -94,6 +94,8 @@ class CodeAgent:
         )
 
     async def review(self, code: str, language: str = "python") -> dict[str, Any]:
+        if self._client is None:
+            return {"error": f"code agent disabled — set OPENAI_API_KEY ({self._client_error})"}
         from ..core.priority_scorer import _safe_json  # reuse JSON parser
 
         resp = await self._client.generate(
@@ -104,6 +106,15 @@ class CodeAgent:
         return _safe_json(resp.text)
 
     async def fix(self, code: str, error: str) -> CodeResult:
+        if self._client is None:
+            return CodeResult(
+                code="",
+                language="auto",
+                explanation=f"code agent disabled — set OPENAI_API_KEY ({self._client_error})",
+                confidence=0.0,
+                risks=[],
+                usage_example="",
+            )
         prompt = f"Code:\n```\n{code}\n```\n\nError:\n{error}"
         resp = await self._client.generate(
             system=FIX_SYSTEM_PROMPT.format(memories=""),
@@ -121,6 +132,8 @@ class CodeAgent:
         )
 
     async def explain(self, code: str) -> str:
+        if self._client is None:
+            return f"[code agent disabled — set OPENAI_API_KEY ({self._client_error})]"
         resp = await self._client.generate(
             system=EXPLAIN_SYSTEM_PROMPT,
             user=code,

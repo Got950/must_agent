@@ -53,6 +53,7 @@ def _debug_ndjson(location: str, message: str, data: dict[str, Any], run_id: str
 if not os.environ.get("OPENAI_API_KEY"):
     logger.warning("OPENAI_API_KEY not set — LLM-backed endpoints will return fallback responses.")
 
+from .core.memory import VALID_TYPES  # noqa: E402
 from .core.http_security import (  # noqa: E402
     API_KEY_HEADER,
     RateLimitMiddleware,
@@ -221,6 +222,11 @@ async def list_memory(limit: int = 50, agent: str | None = None) -> dict[str, An
 
 @api_router.post("/memory/recall")
 async def recall_memory(req: RecallRequest) -> dict[str, Any]:
+    if req.filter_type is not None and req.filter_type not in VALID_TYPES:
+        raise HTTPException(
+            status_code=400,
+            detail=f"filter_type must be one of: {sorted(VALID_TYPES)}",
+        )
     orch = get_orchestrator()
     items = orch.memory.recall(req.query, n=req.n, filter_type=req.filter_type)
     return {"items": [m.to_dict() for m in items]}

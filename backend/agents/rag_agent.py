@@ -60,6 +60,7 @@ class RAGAgent:
         import chromadb
         from chromadb.config import Settings
 
+        CHROMA_PATH.mkdir(parents=True, exist_ok=True)
         client = chromadb.PersistentClient(
             path=str(CHROMA_PATH),
             settings=Settings(anonymized_telemetry=False, allow_reset=False),

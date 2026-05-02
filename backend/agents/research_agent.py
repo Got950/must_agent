@@ -55,6 +55,11 @@ class ResearchAgent:
         )
 
     async def search(self, query: str) -> dict[str, Any]:
+        if self._client is None:
+            return {
+                "query": query,
+                "answer": f"[research agent disabled — set OPENAI_API_KEY ({self._client_error})]",
+            }
         text = await self._call(
             RESEARCH_SYSTEM_PROMPT.format(memories="(none)"),
             query,
@@ -63,6 +68,8 @@ class ResearchAgent:
         return {"query": query, "answer": text}
 
     async def compare(self, topic_a: str, topic_b: str) -> str:
+        if self._client is None:
+            return f"[research agent disabled — set OPENAI_API_KEY ({self._client_error})]"
         prompt = f"Compare:\nA) {topic_a}\nB) {topic_b}"
         return await self._call(COMPARE_SYSTEM_PROMPT, prompt, try_websearch=False)
 
